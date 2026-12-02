@@ -1,7 +1,0 @@
-<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>自聊 - 模拟聊天</title></head><body style="font-family:sans-serif;max-width:40em;margin:40px auto;line-height:1.8">
-<h1>自聊 · 模拟聊天</h1>
-<p>一个点开就能用的手机聊天模拟小工具：自己给自己发消息，自己再以「对方」身份回复。</p>
-<p><a href="index.html">→ 打开 App</a></p>
-<p>数据只存在你手机浏览器本地，断网也能用。</p>
-</body></html>
