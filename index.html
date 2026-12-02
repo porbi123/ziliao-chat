@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07c160">
+<title>自聊 - 模拟聊天</title>
+<style>
+  :root{
+    --me:#07c160; --me-text:#fff; --partner:#ffffff; --partner-text:#1c1c1e;
+    --bg:#ededed; --bg-top:#e5e5e5; --header:#f7f7f7;
+    --muted:#8a8a8e; --danger:#e64545; --accent:#07c160;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);
+    font-family:-apple-system,"PingFang SC","HarmonyOS Sans","Microsoft YaHei",sans-serif;
+    color:var(--partner-text);overscroll-behavior:none;}
+  #app{display:flex;flex-direction:column;height:100%;max-width:680px;margin:0 auto;}
+
+  /* ===== 顶栏 ===== */
+  header{flex:0 0 auto;background:var(--header);border-bottom:1px solid #e1e1e1;
+    display:flex;align-items:center;gap:12px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));}
+  header .ava{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:22px;background:#e8f5ee;flex:0 0 auto;}
+  header .who{flex:1 1 auto;min-width:0;}
+  header .who b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  header .who span{display:block;font-size:11px;color:var(--muted);}
+  header .hbtn{flex:0 0 auto;border:none;background:none;font-size:20px;padding:6px;border-radius:10px;}
+  header .hbtn:active{background:#e6e6e6;}
+
+  /* ===== 消息区 ===== */
+  #msgs{flex:1 1 auto;overflow-y:auto;padding:14px 12px;padding-bottom:8px;
+    background:
+      radial-gradient(circle at 15% 20%, #f4e7d3 0%, transparent 45%),
+      radial-gradient(circle at 85% 15%, #e4edf7 0%, transparent 40%),
+      var(--bg);}
+  .day{text-align:center;font-size:11px;color:var(--muted);margin:12px 0 8px;}
+  .row{display:flex;margin:10px 0;align-items:flex-start;gap:8px;}
+  .row .ava{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:18px;flex:0 0 auto;}
+  .row.me{flex-direction:row-reverse;}
+  .row .bubble{max-width:72%;padding:9px 12px;border-radius:16px;font-size:16px;line-height:1.45;
+    word-break:break-word;white-space:pre-wrap;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.06);}
+  .row.me .bubble{background:var(--me);color:var(--me-text);border-bottom-right-radius:4px;}
+  .row.partner .bubble{background:var(--partner);color:var(--partner-text);border-bottom-left-radius:4px;}
+  .meta{flex:1 1 auto;display:flex;flex-direction:column;}
+  .row.me .meta{align-items:flex-end;}
+  .meta time{font-size:10px;color:var(--muted);margin-top:3px;}
+
+  /* ===== 输入区 ===== */
+  footer{flex:0 0 auto;background:#f7f7f7;border-top:1px solid #e1e1e1;padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom));}
+  .sender{display:flex;gap:6px;margin-bottom:8px;}
+  .sender button{flex:1;border:1px solid #d9d9d9;background:#fff;border-radius:18px;padding:6px 0;
+    font-size:13px;color:#555;font-weight:600;}
+  .sender button.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .inrow{display:flex;gap:8px;align-items:flex-end;}
+  #text{flex:1;border:1px solid #d9d9d9;border-radius:20px;padding:9px 14px;font-size:16px;
+    outline:none;background:#fff;max-height:110px;resize:none;line-height:1.4;}
+  #send{flex:0 0 auto;border:none;background:var(--accent);color:#fff;border-radius:20px;
+    padding:9px 18px;font-size:15px;font-weight:600;}
+
+  /* ===== 弹窗 ===== */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;}
+  .mask.show{display:flex;}
+  .panel{background:#fff;border-radius:14px;width:82%;max-width:360px;padding:18px;max-height:80vh;overflow-y:auto;}
+  .panel h3{margin:0 0 4px;font-size:16px;}
+  .panel p{font-size:12px;color:var(--muted);margin:0 0 14px;}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:12px;color:#666;margin-bottom:4px;}
+  .field input{width:100%;border:1px solid #d9d9d9;border-radius:10px;padding:8px 10px;font-size:16px;outline:none;}
+  .emoji{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+  .emoji span{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:19px;background:#f2f2f2;}
+  .emoji span.on{outline:2px solid var(--accent);}
+  .pbtns{display:flex;gap:8px;margin-top:16px;}
+  .pbtns button{flex:1;border:none;border-radius:10px;padding:10px;font-size:15px;font-weight:600;}
+  .pbtns .ok{background:var(--accent);color:#fff;}
+  .pbtns .cancel{background:#f2f2f2;color:#555;}
+  .pbtns .del{background:#ffe9e9;color:var(--danger);}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="ava" id="hAva">💬</div>
+    <div class="who">
+      <b id="hName">对方</b>
+      <span>你正同时扮演两边的自己</span>
+    </div>
+    <button class="hbtn" id="btnClear" title="清空">🗑️</button>
+    <button class="hbtn" id="btnSet" title="设置">⚙️</button>
+  </header>
+
+  <div id="msgs"></div>
+
+  <footer>
+    <div class="sender">
+      <button id="sMe" class="on">🙋 我说</button>
+      <button id="sPartner">🙂 对方说</button>
+    </div>
+    <div class="inrow">
+      <textarea id="text" rows="1" placeholder="输入消息，回车发送…"></textarea>
+      <button id="send">发送</button>
+    </div>
+  </footer>
+</div>
+
+<div class="mask" id="mask">
+  <div class="panel" id="panel">
+    <h3>设置</h3>
+    <p>改名字、头像和清理记录，全部存在本机。</p>
+    <div class="field"><label>我的名字</label><input id="inMe" maxlength="12"></div>
+    <div class="field"><label>我的头像</label>
+      <div class="emoji" id="emoMe"></div></div>
+    <div class="field"><label>对方名字</label><input id="inPartner" maxlength="12"></div>
+    <div class="field"><label>对方头像</label>
+      <div class="emoji" id="emoPartner"></div></div>
+    <div class="pbtns">
+      <button class="cancel" id="btnCancel">取消</button>
+      <button class="del" id="btnWipe">清空</button>
+      <button class="ok" id="btnOk">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var EMOJIS=['🙂','😊','😎','🥰','😂','🤔','😴','🐱','🐶','💪','🌸','🔥','🎮','🎵','✨','😭'];
+  var LS='mockchat_v1';
+  var D={me:'我',meE:'🙋',partner:'对方',partnerE:'🙂',who:'me',msgs:[]};
+
+  function load(){try{var s=localStorage.getItem(LS);if(s){var o=JSON.parse(s);D=Object.assign(D,o);}}catch(e){}}
+  function save(){try{localStorage.setItem(LS,JSON.stringify(D));}catch(e){}}
+
+  var msgs=document.getElementById('msgs'),text=document.getElementById('text'),mask=document.getElementById('mask');
+  var $=function(id){return document.getElementById(id)};
+
+  function fmt(ts){var d=new Date(ts);function p(x){return (x<10?'0':'')+x}
+    return d.getMonth()+1+'月'+d.getDate()+'日 '+p(d.getHours())+':'+p(d.getMinutes());}
+  function day(ts){var d=new Date(ts);return d.getFullYear()+(d.getMonth()+1<10?'0':'')+(d.getMonth()+1)+(d.getDate()<10?'0':'')+d.getDate();}
+
+  function render(){
+    $('hName').textContent=D.partner; $('hAva').textContent=D.partnerE;
+    $('sMe').classList.toggle('on',D.who==='me');
+    $('sPartner').classList.toggle('on',D.who==='partner');
+    msgs.innerHTML='';
+    var last='';
+    D.msgs.forEach(function(m,i){
+      var dstr=day(m.ts);
+      if(dstr!==last){last=dstr;
+        var dEl=document.createElement('div');dEl.className='day';dEl.textContent=fmt(m.ts);msgs.appendChild(dEl);}
+      var row=document.createElement('div');row.className='row '+(m.who==='me'?'me':'partner');row.id='r'+i;
+      var ava=document.createElement('div');ava.className='ava';ava.textContent=m.who==='me'?D.meE:D.partnerE;
+      ava.style.background=(m.who==='me'?'#d9f3e3':'#e8edf5');
+      var col=document.createElement('div');col.className='meta';
+      var b=document.createElement('div');b.className='bubble';b.textContent=m.text;
+      var d=new Date(m.ts), hh=d.getHours()%12||12, mm=(d.getMinutes()<10?'0':'')+d.getMinutes();
+      var t=document.createElement('time');t.textContent=(d.getHours()<12?'上午':'下午')+' '+hh+':'+mm;
+      col.appendChild(b);col.appendChild(t);
+      row.appendChild(m.who==='me'?col:ava);
+      row.appendChild(m.who==='me'?ava:col);
+      msgs.appendChild(row);
+    });
+    msgs.scrollTop=msgs.scrollHeight;
+  }
+
+  function send(){
+    var t=text.value.replace(/\s+$/,'').replace(/^\s+/,'');
+    if(!t)return;
+    D.msgs.push({who:D.who,text:t,ts:Date.now()});
+    save();text.value='';text.style.height='auto';render();
+  }
+
+  text.addEventListener('input',function(){text.style.height='auto';text.style.height=Math.min(text.scrollHeight,110)+'px';});
+  text.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+  $('send').addEventListener('click',send);
+  $('sMe').addEventListener('click',function(){D.who='me';save();render();});
+  $('sPartner').addEventListener('click',function(){D.who='partner';save();render();});
+
+  function fillEmoji(box,cur){
+    box.innerHTML='';
+    EMOJIS.forEach(function(e){
+      var s=document.createElement('span');s.textContent=e;
+      if(e===cur)s.className='on';
+      s.onclick=function(){box.querySelectorAll('span').forEach(function(x){x.className=''});s.className='on';
+        box.dataset.v=e;};
+      box.appendChild(s);
+    });
+  }
+  $('btnSet').onclick=function(){
+    $('inMe').value=D.me; $('inPartner').value=D.partner;
+    fillEmoji($('emoMe'),D.meE); fillEmoji($('emoPartner'),D.partnerE);
+    $('emoMe').dataset.v=D.meE; $('emoPartner').dataset.v=D.partnerE;
+    $('btnWipe').style.display=D.msgs.length?'':'none';
+    mask.classList.add('show');
+  };
+  $('btnCancel').onclick=function(){mask.classList.remove('show');};
+  $('btnOk').onclick=function(){
+    D.me=$('inMe').value.trim()||'我'; D.partner=$('inPartner').value.trim()||'对方';
+    D.meE=$('emoMe').dataset.v||D.meE; D.partnerE=$('emoPartner').dataset.v||D.partnerE;
+    save();mask.classList.remove('show');render();
+  };
+  $('btnWipe').onclick=function(){
+    if(confirm('确认清空全部聊天记录？')){D.msgs=[];save();mask.classList.remove('show');render();}
+  };
+  $('btnClear').onclick=function(){
+    if(D.msgs.length&&confirm('确认清空全部聊天记录？')){D.msgs=[];save();render();}
+  };
+  mask.addEventListener('click',function(e){if(e.target===mask)mask.classList.remove('show');});
+
+  load();render();
+})();
+</script>
+</body>
+</html>
